@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
+import { spawnSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import {
 	closeSync,
 	lstatSync,
@@ -13,10 +13,10 @@ import {
 	statSync,
 	unlinkSync,
 	writeFileSync,
-} from "node:fs";
-import path from "node:path";
-import { ensureCached, getCachePath, getCacheRoot, isCached } from "./cache.ts";
-import { getErrnoCode } from "./errors.ts";
+} from 'node:fs';
+import path from 'node:path';
+import { ensureCached, getCachePath, getCacheRoot, isCached } from './cache.ts';
+import { getErrnoCode } from './errors.ts';
 import {
 	assertContainedPath,
 	loadManifest,
@@ -24,30 +24,30 @@ import {
 	SYNC_HASH_FILENAME,
 	type ResolvedManifest,
 	type ResolvedRepoEntry,
-} from "./manifest.ts";
+} from './manifest.ts';
 import {
 	isMaterializeMode,
 	materializeRepo,
 	type MaterializeMode,
 	type MaterializeStrategy,
-} from "./materialize.ts";
+} from './materialize.ts';
 
 export const DEFAULT_FETCH_CONCURRENCY = 4;
 
-export type GitIgnoreStatus = "ignored" | "not-ignored" | "not-git-repo";
+export type GitIgnoreStatus = 'ignored' | 'not-ignored' | 'not-git-repo';
 export type WorkspaceEntryState =
-	| "directory"
-	| "symlink"
-	| "symlink-mismatch"
-	| "symlink-broken"
-	| "other"
-	| "missing";
-export type SyncState = "synced" | "stale" | "not-synced";
+	| 'directory'
+	| 'symlink'
+	| 'symlink-mismatch'
+	| 'symlink-broken'
+	| 'other'
+	| 'missing';
+export type SyncState = 'synced' | 'stale' | 'not-synced';
 
 export type SyncProgressEvent =
-	| { phase: "fetch-start"; name: string; commit: string }
-	| { phase: "fetch-done"; name: string; commit: string; fetched: boolean }
-	| { phase: "materialize-done"; name: string; commit: string; strategy: MaterializeStrategy };
+	| { phase: 'fetch-start'; name: string; commit: string }
+	| { phase: 'fetch-done'; name: string; commit: string; fetched: boolean }
+	| { phase: 'materialize-done'; name: string; commit: string; strategy: MaterializeStrategy };
 
 export interface SyncOptions {
 	mode?: MaterializeMode;
@@ -62,7 +62,7 @@ export interface SyncRepoResult {
 	commit: string;
 	ref?: string;
 	fetched: boolean;
-	strategy: MaterializeStrategy | "unchanged";
+	strategy: MaterializeStrategy | 'unchanged';
 }
 
 export interface SyncResult {
@@ -126,7 +126,7 @@ function formatSyncMarker(mode: MaterializeMode, hash: string): string {
 
 function parseSyncMarker(raw: string): { mode: MaterializeMode; hash: string } | null {
 	const trimmed = raw.trim();
-	const sepIndex = trimmed.indexOf(":");
+	const sepIndex = trimmed.indexOf(':');
 	if (sepIndex === -1) {
 		return null;
 	}
@@ -141,9 +141,9 @@ function parseSyncMarker(raw: string): { mode: MaterializeMode; hash: string } |
 function readSyncMarker(vendorDir: string): string | null {
 	const markerPath = path.join(vendorDir, SYNC_HASH_FILENAME);
 	try {
-		return readFileSync(markerPath, "utf8").trim();
+		return readFileSync(markerPath, 'utf8').trim();
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			return null;
 		}
 		throw error;
@@ -153,11 +153,11 @@ function readSyncMarker(vendorDir: string): string | null {
 function writeSyncMarkerAtomic(vendorDir: string, marker: string): void {
 	const tmpPath = path.join(
 		vendorDir,
-		`${MATERIALIZE_TMP_PREFIX}hash-${process.pid}-${randomBytes(6).toString("hex")}`,
+		`${MATERIALIZE_TMP_PREFIX}hash-${process.pid}-${randomBytes(6).toString('hex')}`,
 	);
 	const finalPath = path.join(vendorDir, SYNC_HASH_FILENAME);
 	try {
-		writeFileSync(tmpPath, `${marker}\n`, { encoding: "utf8", mode: 0o644 });
+		writeFileSync(tmpPath, `${marker}\n`, { encoding: 'utf8', mode: 0o644 });
 		renameSync(tmpPath, finalPath);
 	} catch (error) {
 		rmSync(tmpPath, { force: true });
@@ -169,22 +169,22 @@ function parseLockPayload(raw: string): WorkspaceLockPayload | null {
 	try {
 		const parsed: unknown = JSON.parse(raw);
 		if (
-			typeof parsed !== "object" ||
+			typeof parsed !== 'object' ||
 			parsed === null ||
 			Array.isArray(parsed) ||
-			!("pid" in parsed) ||
-			!("token" in parsed) ||
-			!("createdAt" in parsed)
+			!('pid' in parsed) ||
+			!('token' in parsed) ||
+			!('createdAt' in parsed)
 		) {
 			return null;
 		}
 		if (
-			typeof parsed.pid !== "number" ||
+			typeof parsed.pid !== 'number' ||
 			!Number.isInteger(parsed.pid) ||
 			parsed.pid <= 0 ||
-			typeof parsed.token !== "string" ||
+			typeof parsed.token !== 'string' ||
 			parsed.token.length === 0 ||
-			typeof parsed.createdAt !== "number" ||
+			typeof parsed.createdAt !== 'number' ||
 			!Number.isFinite(parsed.createdAt)
 		) {
 			return null;
@@ -205,10 +205,10 @@ function isProcessAlive(pid: number): boolean {
 		return true;
 	} catch (error) {
 		const code = getErrnoCode(error);
-		if (code === "ESRCH") {
+		if (code === 'ESRCH') {
 			return false;
 		}
-		if (code === "EPERM") {
+		if (code === 'EPERM') {
 			return true;
 		}
 		throw error;
@@ -219,7 +219,7 @@ function unlinkIfExists(filePath: string): void {
 	try {
 		unlinkSync(filePath);
 	} catch (error) {
-		if (getErrnoCode(error) !== "ENOENT") {
+		if (getErrnoCode(error) !== 'ENOENT') {
 			throw error;
 		}
 	}
@@ -231,50 +231,53 @@ function withWorkspaceLock<T>(
 	cacheRoot: string | undefined,
 	fn: () => T,
 ): T {
-	const locksDir = path.join(cacheRoot !== undefined ? path.resolve(cacheRoot) : getCacheRoot(), ".locks");
+	const locksDir = path.join(
+		cacheRoot !== undefined ? path.resolve(cacheRoot) : getCacheRoot(),
+		'.locks',
+	);
 	mkdirSync(locksDir, { recursive: true });
 
 	let realWorkspaceDir: string;
 	try {
 		realWorkspaceDir = realpathSync(workspaceDir);
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			realWorkspaceDir = path.resolve(workspaceDir);
 		} else {
 			throw error;
 		}
 	}
 
-	const key = createHash("sha256").update(`${realWorkspaceDir}:${dir}`).digest("hex");
+	const key = createHash('sha256').update(`${realWorkspaceDir}:${dir}`).digest('hex');
 	const lockPath = path.join(locksDir, `${key}.lock`);
-	const token = randomBytes(8).toString("hex");
+	const token = randomBytes(8).toString('hex');
 
 	let acquired = false;
 	for (let attempt = 0; attempt <= WORKSPACE_LOCK_MAX_RETRIES; attempt++) {
 		try {
-			const fd = openSync(lockPath, "wx", 0o644);
+			const fd = openSync(lockPath, 'wx', 0o644);
 			try {
 				const payload = JSON.stringify({
 					pid: process.pid,
 					token,
 					createdAt: Date.now(),
 				});
-				writeFileSync(fd, payload, "utf8");
+				writeFileSync(fd, payload, 'utf8');
 			} finally {
 				closeSync(fd);
 			}
 			acquired = true;
 			break;
 		} catch (error) {
-			if (getErrnoCode(error) !== "EEXIST") {
+			if (getErrnoCode(error) !== 'EEXIST') {
 				throw error;
 			}
 
 			let rawLock: string;
 			try {
-				rawLock = readFileSync(lockPath, "utf8");
+				rawLock = readFileSync(lockPath, 'utf8');
 			} catch (readError) {
-				if (getErrnoCode(readError) === "ENOENT") {
+				if (getErrnoCode(readError) === 'ENOENT') {
 					if (attempt < WORKSPACE_LOCK_MAX_RETRIES) {
 						continue;
 					}
@@ -286,7 +289,10 @@ function withWorkspaceLock<T>(
 			const parsed = parseLockPayload(rawLock);
 			let isStale = false;
 			if (parsed !== null) {
-				if (Date.now() - parsed.createdAt >= WORKSPACE_LOCK_STALE_MS || !isProcessAlive(parsed.pid)) {
+				if (
+					Date.now() - parsed.createdAt >= WORKSPACE_LOCK_STALE_MS ||
+					!isProcessAlive(parsed.pid)
+				) {
 					isStale = true;
 				}
 			} else {
@@ -296,7 +302,7 @@ function withWorkspaceLock<T>(
 						isStale = true;
 					}
 				} catch (statError) {
-					if (getErrnoCode(statError) === "ENOENT") {
+					if (getErrnoCode(statError) === 'ENOENT') {
 						if (attempt < WORKSPACE_LOCK_MAX_RETRIES) {
 							continue;
 						}
@@ -311,7 +317,7 @@ function withWorkspaceLock<T>(
 				continue;
 			}
 
-			const holderPid = parsed !== null ? String(parsed.pid) : "unknown";
+			const holderPid = parsed !== null ? String(parsed.pid) : 'unknown';
 			throw new Error(
 				`Another vendor-sources process (pid ${holderPid}) is modifying "${dir}/". Wait for it to finish or remove ${lockPath} if stale.`,
 			);
@@ -328,13 +334,13 @@ function withWorkspaceLock<T>(
 		return fn();
 	} finally {
 		try {
-			const rawLock = readFileSync(lockPath, "utf8");
+			const rawLock = readFileSync(lockPath, 'utf8');
 			const parsed = parseLockPayload(rawLock);
 			if (parsed !== null && parsed.token === token) {
 				unlinkIfExists(lockPath);
 			}
 		} catch (error) {
-			if (getErrnoCode(error) !== "ENOENT") {
+			if (getErrnoCode(error) !== 'ENOENT') {
 				throw error;
 			}
 		}
@@ -365,7 +371,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 function getGitIgnoreWarning(dir: string, status: GitIgnoreStatus): string | undefined {
-	if (status === "not-ignored") {
+	if (status === 'not-ignored') {
 		return `"${dir}/" is not ignored by git. Add "${dir}/" to .gitignore to avoid committing vendored sources.`;
 	}
 	return undefined;
@@ -377,14 +383,14 @@ function inspectWorkspaceTarget(repo: ResolvedRepoEntry, cacheRoot?: string): Wo
 		stats = lstatSync(repo.targetPath);
 	} catch (error) {
 		const code = getErrnoCode(error);
-		if (code === "ENOENT" || code === "ENOTDIR") {
-			return "missing";
+		if (code === 'ENOENT' || code === 'ENOTDIR') {
+			return 'missing';
 		}
 		throw error;
 	}
 
 	if (stats.isDirectory()) {
-		return "directory";
+		return 'directory';
 	}
 
 	if (stats.isSymbolicLink()) {
@@ -394,35 +400,35 @@ function inspectWorkspaceTarget(repo: ResolvedRepoEntry, cacheRoot?: string): Wo
 			targetStats = statSync(repo.targetPath);
 		} catch (error) {
 			const code = getErrnoCode(error);
-			if (code === "ENOENT" || code === "ENOTDIR") {
-				return "symlink-broken";
+			if (code === 'ENOENT' || code === 'ENOTDIR') {
+				return 'symlink-broken';
 			}
 			throw error;
 		}
 
 		if (!targetStats.isDirectory()) {
-			return "symlink-broken";
+			return 'symlink-broken';
 		}
 
 		try {
 			lstatSync(expectedCachePath);
 		} catch (error) {
-			if (getErrnoCode(error) === "ENOENT") {
-				return "symlink-mismatch";
+			if (getErrnoCode(error) === 'ENOENT') {
+				return 'symlink-mismatch';
 			}
 			throw error;
 		}
 
 		return realpathSync(repo.targetPath) === realpathSync(expectedCachePath)
-			? "symlink"
-			: "symlink-mismatch";
+			? 'symlink'
+			: 'symlink-mismatch';
 	}
 
-	return "other";
+	return 'other';
 }
 
 function matchesExpectedMode(state: WorkspaceEntryState, mode: MaterializeMode): boolean {
-	return mode === "symlink" ? state === "symlink" : state === "directory";
+	return mode === 'symlink' ? state === 'symlink' : state === 'directory';
 }
 
 export function computeSyncHash(manifest: ResolvedManifest, mode: MaterializeMode): string {
@@ -439,7 +445,7 @@ export function computeSyncHash(manifest: ResolvedManifest, mode: MaterializeMod
 			tagTemplate: repo.tagTemplate ?? null,
 		})),
 	});
-	return createHash("sha256").update(payload).digest("hex");
+	return createHash('sha256').update(payload).digest('hex');
 }
 
 export function findStaleEntries(manifest: ResolvedManifest): string[] {
@@ -448,9 +454,9 @@ export function findStaleEntries(manifest: ResolvedManifest): string[] {
 
 	for (const repo of manifest.repos) {
 		declaredTargets.add(repo.name);
-		const segments = repo.name.split("/");
+		const segments = repo.name.split('/');
 		for (let i = 1; i < segments.length; i++) {
-			declaredAncestors.add(segments.slice(0, i).join("/"));
+			declaredAncestors.add(segments.slice(0, i).join('/'));
 		}
 	}
 
@@ -461,15 +467,15 @@ export function findStaleEntries(manifest: ResolvedManifest): string[] {
 		try {
 			entries = readdirSync(currentDir, { withFileTypes: true });
 		} catch (error) {
-			if (getErrnoCode(error) === "ENOENT") {
+			if (getErrnoCode(error) === 'ENOENT') {
 				return;
 			}
 			throw error;
 		}
 
 		for (const entry of entries) {
-			const relPath = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
-			if (prefix === "" && entry.name === SYNC_HASH_FILENAME) {
+			const relPath = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+			if (prefix === '' && entry.name === SYNC_HASH_FILENAME) {
 				continue;
 			}
 			if (declaredTargets.has(relPath)) {
@@ -487,50 +493,62 @@ export function findStaleEntries(manifest: ResolvedManifest): string[] {
 		}
 	}
 
-	walk(manifest.vendorDir, "");
+	walk(manifest.vendorDir, '');
 	stale.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 	return stale;
 }
 
 export function checkGitIgnore(workspaceDir: string, dir: string): GitIgnoreStatus {
-	const revParse = spawnSync("git", ["-C", workspaceDir, "rev-parse", "--is-inside-work-tree"], {
-		encoding: "utf8",
+	const revParse = spawnSync('git', ['-C', workspaceDir, 'rev-parse', '--is-inside-work-tree'], {
+		encoding: 'utf8',
 	});
 	if (revParse.error) {
 		throw new Error(`Failed to run git rev-parse in ${workspaceDir}: ${revParse.error.message}`, {
 			cause: revParse.error,
 		});
 	}
-	if (revParse.status !== 0 || revParse.stdout.trim() !== "true") {
-		return "not-git-repo";
+	if (revParse.status !== 0 || revParse.stdout.trim() !== 'true') {
+		return 'not-git-repo';
 	}
 
-	const checkIgnore = spawnSync("git", ["-C", workspaceDir, "check-ignore", "-q", "--", `${dir}/`], {
-		encoding: "utf8",
-	});
+	const checkIgnore = spawnSync(
+		'git',
+		['-C', workspaceDir, 'check-ignore', '-q', '--', `${dir}/`],
+		{
+			encoding: 'utf8',
+		},
+	);
 	if (checkIgnore.error) {
-		throw new Error(`Failed to run git check-ignore in ${workspaceDir}: ${checkIgnore.error.message}`, {
-			cause: checkIgnore.error,
-		});
+		throw new Error(
+			`Failed to run git check-ignore in ${workspaceDir}: ${checkIgnore.error.message}`,
+			{
+				cause: checkIgnore.error,
+			},
+		);
 	}
 	if (checkIgnore.status === 0) {
-		return "ignored";
+		return 'ignored';
 	}
 	if (checkIgnore.status === 1) {
-		return "not-ignored";
+		return 'not-ignored';
 	}
 
 	const detail = checkIgnore.stderr.trim() || `exit status ${String(checkIgnore.status)}`;
 	throw new Error(`git check-ignore failed for "${dir}/" in ${workspaceDir}: ${detail}`);
 }
 
-export async function syncWorkspace(workspaceDir: string, options?: SyncOptions): Promise<SyncResult> {
+export async function syncWorkspace(
+	workspaceDir: string,
+	options?: SyncOptions,
+): Promise<SyncResult> {
 	const startTime = performance.now();
-	const mode = options?.mode ?? "auto";
+	const mode = options?.mode ?? 'auto';
 	const force = options?.force ?? false;
 	const concurrency = options?.concurrency ?? DEFAULT_FETCH_CONCURRENCY;
 	if (!Number.isInteger(concurrency) || concurrency < 1) {
-		throw new Error(`Invalid concurrency "${String(options?.concurrency)}": expected an integer >= 1.`);
+		throw new Error(
+			`Invalid concurrency "${String(options?.concurrency)}": expected an integer >= 1.`,
+		);
 	}
 
 	const manifest = loadManifest(workspaceDir);
@@ -540,7 +558,9 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 		const storedMarker = readSyncMarker(manifest.vendorDir);
 		if (
 			storedMarker === expectedMarker &&
-			manifest.repos.every((repo) => matchesExpectedMode(inspectWorkspaceTarget(repo, options?.cacheRoot), mode)) &&
+			manifest.repos.every((repo) =>
+				matchesExpectedMode(inspectWorkspaceTarget(repo, options?.cacheRoot), mode),
+			) &&
 			findStaleEntries(manifest).length === 0
 		) {
 			const gitignoreStatus = checkGitIgnore(manifest.workspaceDir, manifest.dir);
@@ -555,7 +575,7 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 					commit: repo.commit,
 					...(repo.ref !== undefined ? { ref: repo.ref } : {}),
 					fetched: false,
-					strategy: "unchanged",
+					strategy: 'unchanged',
 				})),
 				pruned: [],
 				gitignoreStatus,
@@ -572,11 +592,11 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 			...(repo.ref !== undefined ? { ref: repo.ref } : {}),
 		};
 		if (!isCached(target, options?.cacheRoot)) {
-			options?.onProgress?.({ phase: "fetch-start", name: repo.name, commit: repo.commit });
+			options?.onProgress?.({ phase: 'fetch-start', name: repo.name, commit: repo.commit });
 		}
 		const cache = await ensureCached(target, options?.cacheRoot);
 		options?.onProgress?.({
-			phase: "fetch-done",
+			phase: 'fetch-done',
 			name: repo.name,
 			commit: repo.commit,
 			fetched: cache.fetched,
@@ -595,7 +615,7 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 			try {
 				rmSync(markerPath, { recursive: true, force: false });
 			} catch (error) {
-				if (getErrnoCode(error) !== "ENOENT") {
+				if (getErrnoCode(error) !== 'ENOENT') {
 					throw error;
 				}
 			}
@@ -604,7 +624,7 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 			for (const relPath of stalePruned) {
 				const fullPath = assertContainedPath(
 					manifest.vendorDir,
-					path.resolve(manifest.vendorDir, ...relPath.split("/")),
+					path.resolve(manifest.vendorDir, ...relPath.split('/')),
 					`stale entry "${relPath}"`,
 					{ allowLeafSymlink: true },
 				);
@@ -620,7 +640,7 @@ export async function syncWorkspace(workspaceDir: string, options?: SyncOptions)
 					mode,
 				});
 				options?.onProgress?.({
-					phase: "materialize-done",
+					phase: 'materialize-done',
 					name: repo.name,
 					commit: repo.commit,
 					strategy,
@@ -663,7 +683,7 @@ export function getStatus(workspaceDir: string, options?: StatusOptions): Status
 	try {
 		lstatSync(manifest.vendorDir);
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			vendorDirExists = false;
 		} else {
 			throw error;
@@ -689,22 +709,22 @@ export function getStatus(workspaceDir: string, options?: StatusOptions): Status
 
 	let syncState: SyncState;
 	if (!vendorDirExists) {
-		syncState = "not-synced";
+		syncState = 'not-synced';
 	} else if (
 		hashMatches &&
 		recordedMode !== null &&
 		repos.every((repo) => matchesExpectedMode(repo.workspace, recordedMode)) &&
 		staleEntries.length === 0
 	) {
-		syncState = "synced";
+		syncState = 'synced';
 	} else if (
 		storedMarker === null &&
-		repos.every((repo) => repo.workspace === "missing") &&
+		repos.every((repo) => repo.workspace === 'missing') &&
 		staleEntries.length === 0
 	) {
-		syncState = "not-synced";
+		syncState = 'not-synced';
 	} else {
-		syncState = "stale";
+		syncState = 'stale';
 	}
 
 	return {
@@ -720,13 +740,17 @@ export function getStatus(workspaceDir: string, options?: StatusOptions): Status
 
 export function cleanWorkspace(workspaceDir: string, options?: CleanOptions): CleanResult {
 	const manifest = loadManifest(workspaceDir);
-	const cleanTarget = assertContainedPath(manifest.workspaceDir, manifest.vendorDir, "clean target");
+	const cleanTarget = assertContainedPath(
+		manifest.workspaceDir,
+		manifest.vendorDir,
+		'clean target',
+	);
 
 	return withWorkspaceLock(manifest.workspaceDir, manifest.dir, options?.cacheRoot, () => {
 		try {
 			lstatSync(cleanTarget);
 		} catch (error) {
-			if (getErrnoCode(error) === "ENOENT") {
+			if (getErrnoCode(error) === 'ENOENT') {
 				return { removed: false, dir: manifest.dir, vendorDir: cleanTarget };
 			}
 			throw error;

@@ -28,14 +28,14 @@ repos/
 
 ```json
 {
-  "dir": "repos",
-  "repos": {
-    "zod": {
-      "repo": "https://github.com/colinhacks/zod.git",
-      "ref": "v4.6.7",
-      "commit": "b500a2ee95134f81d74da7911d7378dd2853d042"
-    }
-  }
+	"dir": "repos",
+	"repos": {
+		"zod": {
+			"repo": "https://github.com/colinhacks/zod.git",
+			"ref": "v4.6.7",
+			"commit": "b500a2ee95134f81d74da7911d7378dd2853d042"
+		}
+	}
 }
 ```
 
@@ -59,14 +59,15 @@ Because `repos/` is gitignored, `rg <pattern>` skips it by default, while `rg <p
 vendor-sources <command> [options]
 ```
 
-| Command | Options | Description |
-| --- | --- | --- |
-| `sync` | `--mode auto\|copy\|symlink`, `--force`, `--quiet` (`-q`), `--cwd <path>` | Fetch missing commits into the shared cache and materialize entries into `<dir>/`. |
-| `status` | `--json`, `--check`, `--cwd <path>` | Show sync state, gitignore status, cache/workspace state, and stale entries. |
-| `clean` | `--cwd <path>` | Remove the workspace `<dir>/` directory while keeping the shared cache. |
-| `help` | `-h`, `--help` | Show usage help. |
+| Command  | Options                                                                   | Description                                                                        |
+| -------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `sync`   | `--mode auto\|copy\|symlink`, `--force`, `--quiet` (`-q`), `--cwd <path>` | Fetch missing commits into the shared cache and materialize entries into `<dir>/`. |
+| `status` | `--json`, `--check`, `--cwd <path>`                                       | Show sync state, gitignore status, cache/workspace state, and stale entries.       |
+| `clean`  | `--cwd <path>`                                                            | Remove the workspace `<dir>/` directory while keeping the shared cache.            |
+| `help`   | `-h`, `--help`                                                            | Show usage help.                                                                   |
 
 Flag details:
+
 - `--mode`: `auto` (default), `copy`, or `symlink`.
 - `--force`: re-materialize even when `.sync-hash` matches.
 - `--quiet`, `-q`: suppress normal stdout output during `sync` (warnings still print to stderr).

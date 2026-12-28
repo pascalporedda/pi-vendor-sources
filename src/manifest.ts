@@ -1,19 +1,19 @@
-import { lstatSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { getErrnoCode, getErrorMessage } from "./errors.ts";
+import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getErrnoCode, getErrorMessage } from './errors.ts';
 
-export const MANIFEST_FILENAME = ".vendor-sources.json";
-export const DEFAULT_VENDOR_DIR = "repos";
-export const SYNC_HASH_FILENAME = ".sync-hash";
-export const MATERIALIZE_TMP_PREFIX = ".vendor-sources-tmp-";
+export const MANIFEST_FILENAME = '.vendor-sources.json';
+export const DEFAULT_VENDOR_DIR = 'repos';
+export const SYNC_HASH_FILENAME = '.sync-hash';
+export const MATERIALIZE_TMP_PREFIX = '.vendor-sources-tmp-';
 
 export type ParsedGitRepoUrl =
-	| { kind: "remote"; host: string; segments: string[] }
-	| { kind: "file"; filePath: string };
+	| { kind: 'remote'; host: string; segments: string[] }
+	| { kind: 'file'; filePath: string };
 
 export interface GitRepoEntry {
-	source?: "git";
+	source?: 'git';
 	repo: string;
 	commit: string;
 	ref?: string;
@@ -43,15 +43,15 @@ export function normalizeCommitSha(raw: string): string | null {
 }
 
 export function isValidGitRef(ref: string): boolean {
-	return ref.length > 0 && !ref.startsWith("-") && !ref.includes("\0") && !/\s/.test(ref);
+	return ref.length > 0 && !ref.startsWith('-') && !ref.includes('\0') && !/\s/.test(ref);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function validateHost(host: string, repoUrl: string): string {
-	if (!SAFE_HOST_RE.test(host) || host === "." || host === "..") {
+	if (!SAFE_HOST_RE.test(host) || host === '.' || host === '..') {
 		throw new Error(`Invalid repository host "${host}" in URL: ${repoUrl}`);
 	}
 	return host;
@@ -59,22 +59,24 @@ function validateHost(host: string, repoUrl: string): string {
 
 function validateRepoSegments(rawSegments: string[], repoUrl: string): string[] {
 	if (rawSegments.length < 2) {
-		throw new Error(`Repository URL must include at least owner and repository segments: ${repoUrl}`);
+		throw new Error(
+			`Repository URL must include at least owner and repository segments: ${repoUrl}`,
+		);
 	}
 
 	const segments = [...rawSegments];
 	const lastIndex = segments.length - 1;
-	if (segments[lastIndex].endsWith(".git")) {
+	if (segments[lastIndex].endsWith('.git')) {
 		segments[lastIndex] = segments[lastIndex].slice(0, -4);
 	}
 
 	for (const segment of segments) {
 		if (
 			segment.length === 0 ||
-			segment === "." ||
-			segment === ".." ||
-			segment.includes("\0") ||
-			segment.includes("\\")
+			segment === '.' ||
+			segment === '..' ||
+			segment.includes('\0') ||
+			segment.includes('\\')
 		) {
 			throw new Error(`Invalid path segment in repository URL: ${repoUrl}`);
 		}
@@ -88,7 +90,7 @@ function pathExists(filePath: string): boolean {
 		lstatSync(filePath);
 		return true;
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			return false;
 		}
 		throw error;
@@ -103,7 +105,7 @@ export function findWorkspaceRoot(startDir: string): string {
 		if (pathExists(path.join(current, MANIFEST_FILENAME))) {
 			return current;
 		}
-		if (pathExists(path.join(current, ".git"))) {
+		if (pathExists(path.join(current, '.git'))) {
 			break;
 		}
 		const parent = path.dirname(current);
@@ -122,10 +124,10 @@ export function isWithinDirectory(parentDir: string, candidatePath: string): boo
 	const relative = path.relative(path.resolve(parentDir), path.resolve(candidatePath));
 	return (
 		relative.length > 0 &&
-		relative !== ".." &&
+		relative !== '..' &&
 		!relative.startsWith(`..${path.sep}`) &&
-		!relative.startsWith("../") &&
-		!relative.startsWith("..\\") &&
+		!relative.startsWith('../') &&
+		!relative.startsWith('..\\') &&
 		!path.isAbsolute(relative)
 	);
 }
@@ -147,7 +149,7 @@ export function assertContainedPath(
 	try {
 		realParent = realpathSync(resolvedParent);
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			return resolvedCandidate;
 		}
 		throw error;
@@ -161,7 +163,7 @@ export function assertContainedPath(
 			}
 		} catch (error) {
 			const code = getErrnoCode(error);
-			if (code !== "ENOENT" && code !== "ENOTDIR") {
+			if (code !== 'ENOENT' && code !== 'ENOTDIR') {
 				throw error;
 			}
 		}
@@ -179,7 +181,7 @@ export function assertContainedPath(
 			break;
 		} catch (error) {
 			const code = getErrnoCode(error);
-			if (code !== "ENOENT" && code !== "ENOTDIR") {
+			if (code !== 'ENOENT' && code !== 'ENOTDIR') {
 				throw error;
 			}
 
@@ -199,7 +201,7 @@ export function assertContainedPath(
 				}
 			} catch (lstatError) {
 				const lstatCode = getErrnoCode(lstatError);
-				if (lstatCode !== "ENOENT" && lstatCode !== "ENOTDIR") {
+				if (lstatCode !== 'ENOENT' && lstatCode !== 'ENOTDIR') {
 					throw lstatError;
 				}
 			}
@@ -217,11 +219,11 @@ export function assertContainedPath(
 
 export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 	if (
-		typeof repoUrl !== "string" ||
+		typeof repoUrl !== 'string' ||
 		repoUrl.trim().length === 0 ||
 		repoUrl !== repoUrl.trim() ||
-		repoUrl.includes("\0") ||
-		repoUrl.startsWith("-")
+		repoUrl.includes('\0') ||
+		repoUrl.startsWith('-')
 	) {
 		throw new Error(`Invalid git repository URL: ${JSON.stringify(repoUrl)}`);
 	}
@@ -231,7 +233,9 @@ export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 		try {
 			url = new URL(repoUrl);
 		} catch (error) {
-			throw new Error(`Malformed git repository URL "${repoUrl}": ${getErrorMessage(error)}`, { cause: error });
+			throw new Error(`Malformed git repository URL "${repoUrl}": ${getErrorMessage(error)}`, {
+				cause: error,
+			});
 		}
 
 		if (url.hostname.length === 0) {
@@ -239,7 +243,7 @@ export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 		}
 
 		const normalizedHost = validateHost(
-			`${url.hostname.toLowerCase()}${url.port ? `_${url.port}` : ""}`,
+			`${url.hostname.toLowerCase()}${url.port ? `_${url.port}` : ''}`,
 			repoUrl,
 		);
 
@@ -247,16 +251,19 @@ export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 		try {
 			decodedPathname = decodeURIComponent(url.pathname);
 		} catch (error) {
-			throw new Error(`Invalid percent-encoding in git repository URL "${repoUrl}": ${getErrorMessage(error)}`, {
-				cause: error,
-			});
+			throw new Error(
+				`Invalid percent-encoding in git repository URL "${repoUrl}": ${getErrorMessage(error)}`,
+				{
+					cause: error,
+				},
+			);
 		}
 
-		const trimmedPath = decodedPathname.replace(/^\/+|\/+$/g, "");
-		const rawSegments = trimmedPath.length === 0 ? [] : trimmedPath.split("/");
+		const trimmedPath = decodedPathname.replace(/^\/+|\/+$/g, '');
+		const rawSegments = trimmedPath.length === 0 ? [] : trimmedPath.split('/');
 		const segments = validateRepoSegments(rawSegments, repoUrl);
 
-		return { kind: "remote", host: normalizedHost, segments };
+		return { kind: 'remote', host: normalizedHost, segments };
 	}
 
 	if (/^file:\/\//i.test(repoUrl)) {
@@ -264,25 +271,27 @@ export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 		try {
 			filePath = fileURLToPath(new URL(repoUrl));
 		} catch (error) {
-			throw new Error(`Malformed file:// repository URL "${repoUrl}": ${getErrorMessage(error)}`, { cause: error });
+			throw new Error(`Malformed file:// repository URL "${repoUrl}": ${getErrorMessage(error)}`, {
+				cause: error,
+			});
 		}
 
-		if (filePath.length === 0 || filePath.includes("\0")) {
+		if (filePath.length === 0 || filePath.includes('\0')) {
 			throw new Error(`Invalid file:// repository URL: ${repoUrl}`);
 		}
 
-		return { kind: "file", filePath };
+		return { kind: 'file', filePath };
 	}
 
 	const scpMatch = SCP_SSH_RE.exec(repoUrl);
 	if (scpMatch) {
 		const host = validateHost(scpMatch[1].toLowerCase(), repoUrl);
 		const repoPath = scpMatch[2];
-		if (repoPath.startsWith("/")) {
+		if (repoPath.startsWith('/')) {
 			throw new Error(`SCP-style git repository URL path must not start with "/": ${repoUrl}`);
 		}
-		const segments = validateRepoSegments(repoPath.split("/"), repoUrl);
-		return { kind: "remote", host, segments };
+		const segments = validateRepoSegments(repoPath.split('/'), repoUrl);
+		return { kind: 'remote', host, segments };
 	}
 
 	throw new Error(`Unsupported or malformed git repository URL: ${repoUrl}`);
@@ -292,42 +301,49 @@ function validateDir(rawDir: unknown): string {
 	if (rawDir === undefined) {
 		return DEFAULT_VENDOR_DIR;
 	}
-	if (typeof rawDir !== "string" || rawDir.length === 0 || rawDir.includes("\0") || rawDir.includes("\\")) {
+	if (
+		typeof rawDir !== 'string' ||
+		rawDir.length === 0 ||
+		rawDir.includes('\0') ||
+		rawDir.includes('\\')
+	) {
 		throw new Error('Manifest "dir" must be a non-empty relative POSIX path.');
 	}
-	if (path.isAbsolute(rawDir) || rawDir.startsWith("/")) {
+	if (path.isAbsolute(rawDir) || rawDir.startsWith('/')) {
 		throw new Error(`Manifest "dir" must be a relative path: ${rawDir}`);
 	}
 
-	const trimmed = rawDir.replace(/\/+$/, "");
+	const trimmed = rawDir.replace(/\/+$/, '');
 	if (trimmed.length === 0) {
 		throw new Error('Manifest "dir" must be a non-empty relative path.');
 	}
 
-	const segments = trimmed.split("/");
+	const segments = trimmed.split('/');
 	for (const segment of segments) {
-		if (segment.length === 0 || segment === "." || segment === "..") {
+		if (segment.length === 0 || segment === '.' || segment === '..') {
 			throw new Error(`Manifest "dir" contains invalid path segment: ${rawDir}`);
 		}
 	}
 
-	return segments.join("/");
+	return segments.join('/');
 }
 
 function validateRepoName(name: string): string[] {
 	if (
 		name.length === 0 ||
-		name.includes("\0") ||
-		name.includes("\\") ||
-		name.startsWith("/") ||
-		name.endsWith("/")
+		name.includes('\0') ||
+		name.includes('\\') ||
+		name.startsWith('/') ||
+		name.endsWith('/')
 	) {
-		throw new Error(`Manifest repo name "${name}" must be a valid relative path without leading or trailing "/".`);
+		throw new Error(
+			`Manifest repo name "${name}" must be a valid relative path without leading or trailing "/".`,
+		);
 	}
 
-	const segments = name.split("/");
+	const segments = name.split('/');
 	for (const segment of segments) {
-		if (segment.length === 0 || segment === "." || segment === "..") {
+		if (segment.length === 0 || segment === '.' || segment === '..') {
 			throw new Error(`Manifest repo name "${name}" contains an invalid path segment.`);
 		}
 	}
@@ -343,12 +359,16 @@ function validateRepoName(name: string): string[] {
 	return segments;
 }
 
-function validateOptionalString(entry: Record<string, unknown>, field: string, name: string): string | undefined {
+function validateOptionalString(
+	entry: Record<string, unknown>,
+	field: string,
+	name: string,
+): string | undefined {
 	const value = entry[field];
 	if (value === undefined) {
 		return undefined;
 	}
-	if (typeof value !== "string" || value.trim().length === 0) {
+	if (typeof value !== 'string' || value.trim().length === 0) {
 		throw new Error(`Manifest entry "${name}" field "${field}" must be a non-empty string.`);
 	}
 	return value;
@@ -360,19 +380,23 @@ export function loadManifest(workspaceDir: string): ResolvedManifest {
 
 	let rawText: string;
 	try {
-		rawText = readFileSync(manifestPath, "utf8");
+		rawText = readFileSync(manifestPath, 'utf8');
 	} catch (error) {
-		if (getErrnoCode(error) === "ENOENT") {
+		if (getErrnoCode(error) === 'ENOENT') {
 			throw new Error(`Manifest not found: ${manifestPath}`);
 		}
-		throw new Error(`Failed to read manifest ${manifestPath}: ${getErrorMessage(error)}`, { cause: error });
+		throw new Error(`Failed to read manifest ${manifestPath}: ${getErrorMessage(error)}`, {
+			cause: error,
+		});
 	}
 
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(rawText);
 	} catch (error) {
-		throw new Error(`Invalid JSON in manifest ${manifestPath}: ${getErrorMessage(error)}`, { cause: error });
+		throw new Error(`Invalid JSON in manifest ${manifestPath}: ${getErrorMessage(error)}`, {
+			cause: error,
+		});
 	}
 
 	if (!isPlainObject(parsed)) {
@@ -380,7 +404,11 @@ export function loadManifest(workspaceDir: string): ResolvedManifest {
 	}
 
 	const dir = validateDir(parsed.dir);
-	const vendorDir = assertContainedPath(resolvedWorkspace, path.resolve(resolvedWorkspace, dir), 'manifest "dir"');
+	const vendorDir = assertContainedPath(
+		resolvedWorkspace,
+		path.resolve(resolvedWorkspace, dir),
+		'manifest "dir"',
+	);
 
 	if (!isPlainObject(parsed.repos)) {
 		throw new Error(`Manifest ${manifestPath} must define a "repos" object.`);
@@ -412,7 +440,7 @@ export function loadManifest(workspaceDir: string): ResolvedManifest {
 
 	for (const { name, segments: nameSegments, lowerSegments } of validatedEntries) {
 		for (let i = 1; i < lowerSegments.length; i++) {
-			const lowerPrefix = lowerSegments.slice(0, i).join("/");
+			const lowerPrefix = lowerSegments.slice(0, i).join('/');
 			const conflicting = lowerNameToOriginal.get(lowerPrefix);
 			if (conflicting !== undefined) {
 				throw new Error(`Manifest repo entries "${conflicting}" and "${name}" overlap.`);
@@ -424,33 +452,38 @@ export function loadManifest(workspaceDir: string): ResolvedManifest {
 			throw new Error(`Manifest entry "${name}" must be an object.`);
 		}
 
-		const sourceValue = validateOptionalString(rawEntry, "source", name);
-		if (sourceValue === "registry") {
+		const sourceValue = validateOptionalString(rawEntry, 'source', name);
+		if (sourceValue === 'registry') {
 			throw new Error(
 				`Manifest entry "${name}" uses source: "registry", which is not supported in Phase 1 (registry resolvers arrive in Phase 2).`,
 			);
 		}
-		if (sourceValue !== undefined && sourceValue !== "git") {
-			throw new Error(`Manifest entry "${name}" has unsupported source "${sourceValue}". Expected "git".`);
+		if (sourceValue !== undefined && sourceValue !== 'git') {
+			throw new Error(
+				`Manifest entry "${name}" has unsupported source "${sourceValue}". Expected "git".`,
+			);
 		}
 
-		const pkg = validateOptionalString(rawEntry, "package", name);
-		const tagTemplate = validateOptionalString(rawEntry, "tagTemplate", name);
-		const ref = validateOptionalString(rawEntry, "ref", name);
+		const pkg = validateOptionalString(rawEntry, 'package', name);
+		const tagTemplate = validateOptionalString(rawEntry, 'tagTemplate', name);
+		const ref = validateOptionalString(rawEntry, 'ref', name);
 		if (ref !== undefined && !isValidGitRef(ref)) {
 			throw new Error(
 				`Manifest entry "${name}" field "ref" must not start with "-", or contain whitespace or NUL bytes.`,
 			);
 		}
 
-		if (typeof rawEntry.repo !== "string" || rawEntry.repo.trim().length === 0) {
+		if (typeof rawEntry.repo !== 'string' || rawEntry.repo.trim().length === 0) {
 			throw new Error(`Manifest entry "${name}" must define a non-empty "repo" URL.`);
 		}
 		parseGitRepoUrl(rawEntry.repo);
 
-		const normalizedCommit = typeof rawEntry.commit === "string" ? normalizeCommitSha(rawEntry.commit) : null;
+		const normalizedCommit =
+			typeof rawEntry.commit === 'string' ? normalizeCommitSha(rawEntry.commit) : null;
 		if (normalizedCommit === null) {
-			throw new Error(`Manifest entry "${name}" must define a 40-character hexadecimal "commit" SHA.`);
+			throw new Error(
+				`Manifest entry "${name}" must define a 40-character hexadecimal "commit" SHA.`,
+			);
 		}
 
 		const targetPath = assertContainedPath(

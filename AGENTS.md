@@ -5,6 +5,7 @@ Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before writing code.
 ## Project Scope
 
 `pi-vendor-sources` is a zero-runtime-dependency TypeScript ESM package that ships both:
+
 1. A **Pi extension** (`./index.ts`) providing `/vendor-sources`, system prompt injection (`before_agent_start`), a read-only write guard on `repos/**` (`tool_call`), and an optional sync tool.
 2. A **standalone cross-harness CLI** (`./bin/cli.ts`, binary `vendor-sources`) usable from `wrt new`, Codex CLI, Claude Code, Cursor, devcontainers, and CI.
 
