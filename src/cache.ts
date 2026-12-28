@@ -1,13 +1,18 @@
-import { execFile } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { promisify } from "node:util";
-import { getErrnoCode, getExecErrorDetail } from "./errors.ts";
-import { assertContainedPath, isValidGitRef, normalizeCommitSha, parseGitRepoUrl } from "./manifest.ts";
+import { execFile } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmodSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { getErrnoCode, getExecErrorDetail } from './errors.ts';
+import {
+	assertContainedPath,
+	isValidGitRef,
+	normalizeCommitSha,
+	parseGitRepoUrl,
+} from './manifest.ts';
 
-export const CACHE_ROOT_ENV = "VENDOR_SOURCES_CACHE_DIR";
+export const CACHE_ROOT_ENV = 'VENDOR_SOURCES_CACHE_DIR';
 export const STALE_TMP_MAX_AGE_MS = 60 * 60 * 1000;
 
 export interface CacheTarget {
@@ -23,29 +28,34 @@ export interface EnsureCachedResult {
 
 const GIT_MAX_BUFFER = 10 * 1024 * 1024;
 const SAFE_GIT_CONFIG_ARGS = [
-	"-c",
-	"core.hooksPath=/dev/null",
-	"-c",
-	"core.autocrlf=false",
-	"-c",
-	"core.eol=lf",
-	"-c",
-	"submodule.recurse=false",
-	"-c",
-	"filter.lfs.smudge=",
-	"-c",
-	"filter.lfs.process=",
-	"-c",
-	"filter.lfs.required=false",
+	'-c',
+	'core.hooksPath=/dev/null',
+	'-c',
+	'core.autocrlf=false',
+	'-c',
+	'core.eol=lf',
+	'-c',
+	'submodule.recurse=false',
+	'-c',
+	'filter.lfs.smudge=',
+	'-c',
+	'filter.lfs.process=',
+	'-c',
+	'filter.lfs.required=false',
 ] as const;
 
 const execFileAsync = promisify(execFile);
 
-async function runGit(args: string[], context: string, repo: string, commit: string): Promise<string> {
+async function runGit(
+	args: string[],
+	context: string,
+	repo: string,
+	commit: string,
+): Promise<string> {
 	try {
-		const { stdout } = await execFileAsync("git", args, {
-			env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-			encoding: "utf8",
+		const { stdout } = await execFileAsync('git', args, {
+			env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+			encoding: 'utf8',
 			maxBuffer: GIT_MAX_BUFFER,
 		});
 		return stdout;
@@ -73,17 +83,17 @@ function applyImmutablePermissions(dir: string): void {
 
 export function getCacheRoot(): string {
 	const envValue = process.env[CACHE_ROOT_ENV];
-	if (envValue !== undefined && envValue.trim() !== "") {
+	if (envValue !== undefined && envValue.trim() !== '') {
 		return path.resolve(envValue.trim());
 	}
-	return path.join(os.homedir(), ".cache", "vendor-sources");
+	return path.join(os.homedir(), '.cache', 'vendor-sources');
 }
 
 function isCacheDirPresent(cachePath: string): boolean {
 	try {
 		return lstatSync(cachePath).isDirectory();
 	} catch (err) {
-		if (getErrnoCode(err) === "ENOENT") {
+		if (getErrnoCode(err) === 'ENOENT') {
 			return false;
 		}
 		throw err;
@@ -99,19 +109,20 @@ export function getCachePath(target: CacheTarget, cacheRoot = getCacheRoot()): s
 
 	const parsed = parseGitRepoUrl(target.repo);
 	let candidate: string;
-	if (parsed.kind === "remote") {
+	if (parsed.kind === 'remote') {
 		const namespaceSegments = parsed.segments.slice(0, -1);
 		const repoName = parsed.segments[parsed.segments.length - 1];
 		candidate = path.join(root, parsed.host, ...namespaceSegments, `${repoName}@${commit}`);
 	} else {
-		const rawName = path.basename(parsed.filePath).replace(/\.git$/, "");
-		const sanitized = rawName.replace(/[^A-Za-z0-9._-]/g, "_");
-		const safeName = sanitized === "" || sanitized === "." || sanitized === ".." ? "repo" : sanitized;
-		const pathHash = createHash("sha256").update(parsed.filePath).digest("hex").slice(0, 8);
-		candidate = path.join(root, "local", `${safeName}-${pathHash}@${commit}`);
+		const rawName = path.basename(parsed.filePath).replace(/\.git$/, '');
+		const sanitized = rawName.replace(/[^A-Za-z0-9._-]/g, '_');
+		const safeName =
+			sanitized === '' || sanitized === '.' || sanitized === '..' ? 'repo' : sanitized;
+		const pathHash = createHash('sha256').update(parsed.filePath).digest('hex').slice(0, 8);
+		candidate = path.join(root, 'local', `${safeName}-${pathHash}@${commit}`);
 	}
 
-	return assertContainedPath(root, candidate, "cache entry");
+	return assertContainedPath(root, candidate, 'cache entry');
 }
 
 export function isCached(target: CacheTarget, cacheRoot = getCacheRoot()): boolean {
@@ -122,12 +133,12 @@ export function sweepStaleTmpDirs(
 	cacheRoot = getCacheRoot(),
 	maxAgeMs = STALE_TMP_MAX_AGE_MS,
 ): number {
-	const tmpRoot = path.join(path.resolve(cacheRoot), ".tmp");
+	const tmpRoot = path.join(path.resolve(cacheRoot), '.tmp');
 	let entries: string[];
 	try {
 		entries = readdirSync(tmpRoot);
 	} catch (err) {
-		if (getErrnoCode(err) === "ENOENT") {
+		if (getErrnoCode(err) === 'ENOENT') {
 			return 0;
 		}
 		throw err;
@@ -136,7 +147,7 @@ export function sweepStaleTmpDirs(
 	const now = Date.now();
 	let removed = 0;
 	for (const entry of entries) {
-		if (!entry.startsWith("fetch-")) {
+		if (!entry.startsWith('fetch-')) {
 			continue;
 		}
 		const entryPath = path.join(tmpRoot, entry);
@@ -144,7 +155,7 @@ export function sweepStaleTmpDirs(
 		try {
 			mtimeMs = lstatSync(entryPath).mtimeMs;
 		} catch (err) {
-			if (getErrnoCode(err) === "ENOENT") {
+			if (getErrnoCode(err) === 'ENOENT') {
 				continue;
 			}
 			throw err;
@@ -170,15 +181,25 @@ export async function ensureCached(
 		return { cachePath, fetched: false };
 	}
 
-	const tmpRoot = path.join(root, ".tmp");
+	const tmpRoot = path.join(root, '.tmp');
 	mkdirSync(tmpRoot, { recursive: true });
 	sweepStaleTmpDirs(root);
-	const tmpDir = path.join(tmpRoot, `fetch-${process.pid}-${randomBytes(6).toString("hex")}`);
+	const tmpDir = path.join(tmpRoot, `fetch-${process.pid}-${randomBytes(6).toString('hex')}`);
 	mkdirSync(tmpDir, { mode: 0o755 });
 
 	try {
-		await runGit(["-C", tmpDir, "-c", "init.templateDir=", "init", "-q"], "init", target.repo, commit);
-		await runGit(["-C", tmpDir, "remote", "add", "origin", "--", target.repo], "remote add", target.repo, commit);
+		await runGit(
+			['-C', tmpDir, '-c', 'init.templateDir=', 'init', '-q'],
+			'init',
+			target.repo,
+			commit,
+		);
+		await runGit(
+			['-C', tmpDir, 'remote', 'add', 'origin', '--', target.repo],
+			'remote add',
+			target.repo,
+			commit,
+		);
 
 		const fallbackRef =
 			target.ref !== undefined && isValidGitRef(target.ref) ? target.ref : undefined;
@@ -186,8 +207,8 @@ export async function ensureCached(
 
 		try {
 			await runGit(
-				["-C", tmpDir, ...SAFE_GIT_CONFIG_ARGS, "fetch", "--depth", "1", "origin", commit],
-				"fetch",
+				['-C', tmpDir, ...SAFE_GIT_CONFIG_ARGS, 'fetch', '--depth', '1', 'origin', commit],
+				'fetch',
 				target.repo,
 				commit,
 			);
@@ -197,8 +218,8 @@ export async function ensureCached(
 			}
 			try {
 				await runGit(
-					["-C", tmpDir, ...SAFE_GIT_CONFIG_ARGS, "fetch", "--depth", "1", "origin", fallbackRef],
-					"fetch",
+					['-C', tmpDir, ...SAFE_GIT_CONFIG_ARGS, 'fetch', '--depth', '1', 'origin', fallbackRef],
+					'fetch',
 					target.repo,
 					commit,
 				);
@@ -214,13 +235,15 @@ export async function ensureCached(
 		}
 
 		await runGit(
-			["-C", tmpDir, ...SAFE_GIT_CONFIG_ARGS, "checkout", "-q", "--detach", "FETCH_HEAD"],
-			"checkout",
+			['-C', tmpDir, ...SAFE_GIT_CONFIG_ARGS, 'checkout', '-q', '--detach', 'FETCH_HEAD'],
+			'checkout',
 			target.repo,
 			commit,
 		);
 
-		const head = (await runGit(["-C", tmpDir, "rev-parse", "HEAD"], "rev-parse", target.repo, commit))
+		const head = (
+			await runGit(['-C', tmpDir, 'rev-parse', 'HEAD'], 'rev-parse', target.repo, commit)
+		)
 			.trim()
 			.toLowerCase();
 		if (head !== commit) {
@@ -229,10 +252,12 @@ export async function ensureCached(
 					`Checked out commit mismatch for ${target.repo}: ref "${fallbackRef}" resolved to ${head}, expected pinned commit ${commit} (the ref may have moved)`,
 				);
 			}
-			throw new Error(`Checked out commit mismatch for ${target.repo}: expected ${commit}, got ${head}`);
+			throw new Error(
+				`Checked out commit mismatch for ${target.repo}: expected ${commit}, got ${head}`,
+			);
 		}
 
-		rmSync(path.join(tmpDir, ".git"), { recursive: true, force: true });
+		rmSync(path.join(tmpDir, '.git'), { recursive: true, force: true });
 		applyImmutablePermissions(tmpDir);
 
 		mkdirSync(path.dirname(cachePath), { recursive: true });
@@ -240,7 +265,10 @@ export async function ensureCached(
 			renameSync(tmpDir, cachePath);
 		} catch (err) {
 			const code = getErrnoCode(err);
-			if ((code === "EEXIST" || code === "ENOTEMPTY" || code === "EISDIR") && isCacheDirPresent(cachePath)) {
+			if (
+				(code === 'EEXIST' || code === 'ENOTEMPTY' || code === 'EISDIR') &&
+				isCacheDirPresent(cachePath)
+			) {
 				rmSync(tmpDir, { recursive: true, force: true });
 				return { cachePath, fetched: false };
 			}

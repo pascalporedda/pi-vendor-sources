@@ -1,6 +1,6 @@
 export function getErrnoCode(error: unknown): string | undefined {
-	if (typeof error === "object" && error !== null && "code" in error) {
-		return typeof error.code === "string" ? error.code : undefined;
+	if (typeof error === 'object' && error !== null && 'code' in error) {
+		return typeof error.code === 'string' ? error.code : undefined;
 	}
 	return undefined;
 }
@@ -10,15 +10,15 @@ export function getErrorMessage(error: unknown): string {
 }
 
 export function getExecStderr(error: unknown): string {
-	if (typeof error === "object" && error !== null && "stderr" in error) {
-		if (typeof error.stderr === "string") {
+	if (typeof error === 'object' && error !== null && 'stderr' in error) {
+		if (typeof error.stderr === 'string') {
 			return error.stderr.trim();
 		}
 		if (Buffer.isBuffer(error.stderr)) {
-			return error.stderr.toString("utf8").trim();
+			return error.stderr.toString('utf8').trim();
 		}
 	}
-	return "";
+	return '';
 }
 
 export function getExecErrorDetail(error: unknown): string {
