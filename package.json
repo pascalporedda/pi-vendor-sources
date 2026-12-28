@@ -2,32 +2,26 @@
 	"name": "pi-vendor-sources",
 	"version": "0.1.0",
 	"description": "Pi extension and standalone CLI for syncing version-pinned, read-only third-party reference source code across projects without committing vendored code to git",
-	"type": "module",
+	"keywords": [
+		"coding-agents",
+		"pi",
+		"pi-extension",
+		"pi-package",
+		"reference-repos",
+		"vendor"
+	],
+	"homepage": "https://github.com/pascalporedda/pi-vendor-sources#readme",
+	"bugs": {
+		"url": "https://github.com/pascalporedda/pi-vendor-sources/issues"
+	},
 	"license": "MIT",
 	"author": "Pascal Poredda",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/pascalporedda/pi-vendor-sources.git"
 	},
-	"homepage": "https://github.com/pascalporedda/pi-vendor-sources#readme",
-	"bugs": {
-		"url": "https://github.com/pascalporedda/pi-vendor-sources/issues"
-	},
-	"keywords": [
-		"pi-package",
-		"pi",
-		"pi-extension",
-		"vendor",
-		"reference-repos",
-		"coding-agents"
-	],
 	"bin": {
 		"vendor-sources": "./dist/bin/cli.js"
-	},
-	"pi": {
-		"extensions": [
-			"./index.ts"
-		]
 	},
 	"files": [
 		"dist/",
@@ -36,24 +30,36 @@
 		"README.md",
 		"LICENSE"
 	],
+	"type": "module",
 	"scripts": {
-		"typecheck": "tsc --noEmit",
+		"check": "vp check",
+		"format": "vp fmt",
+		"format:check": "vp fmt --check",
+		"lint": "vp lint .",
+		"lint:fix": "vp check --fix",
+		"typecheck": "vp exec tsc --noEmit",
+		"test": "vp test run",
 		"build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/bin/cli.js', 0o755)\"",
-		"prepack": "pnpm run build",
-		"check": "pnpm run typecheck"
+		"prepack": "pnpm run build"
 	},
-	"engines": {
-		"node": ">=22.19"
+	"devDependencies": {
+		"@earendil-works/pi-coding-agent": "1.12.0",
+		"@earendil-works/pi-tui": "1.12.0",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.1.2",
+		"vite-plus": "1.11.0"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*",
 		"@earendil-works/pi-tui": "*"
 	},
-	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "1.8.0",
-		"@earendil-works/pi-tui": "1.8.0",
-		"@types/node": "24.19.0",
-		"typescript": "7.0.2"
+	"engines": {
+		"node": ">=22.19"
 	},
-	"packageManager": "pnpm@12.31.0"
+	"packageManager": "pnpm@12.31.0",
+	"pi": {
+		"extensions": [
+			"./index.ts"
+		]
+	}
 }

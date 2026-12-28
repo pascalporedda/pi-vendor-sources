@@ -1,17 +1,16 @@
 {
 	"compilerOptions": {
-		"target": "ES2023",
+		"target": "ESNext",
 		"module": "NodeNext",
 		"moduleResolution": "NodeNext",
-		"lib": ["ES2023"],
-		"types": ["node"],
 		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"skipLibCheck": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
 		"verbatimModuleSyntax": true,
 		"erasableSyntaxOnly": true,
-		"isolatedModules": true,
-		"skipLibCheck": true
+		"types": ["node"]
 	},
-	"include": ["index.ts", "bin/**/*.ts", "src/**/*.ts"]
+	"include": ["index.ts", "bin/**/*.ts", "src/**/*.ts", "test/**/*.ts", "vite.config.ts"]
 }

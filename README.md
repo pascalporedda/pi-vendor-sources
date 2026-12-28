@@ -84,9 +84,12 @@ Flag details:
 
 ## Development
 
+Node 26 is pinned in `.node-version`. Dev tooling uses [Vite+](https://viteplus.dev) (`vp`).
+
 ```sh
-pnpm install           # Install dev dependencies
-pnpm run check         # TypeScript typecheck (tsc --noEmit)
+vp install             # Install dev dependencies
+vp check               # Format, lint, and type checks
+vp test run            # Run tests
 pnpm run build         # Compile CLI into dist/
 node bin/cli.ts status # Run CLI directly on Node >=22.19
 ```
