@@ -85,8 +85,9 @@ Flag details:
 ## Development
 
 ```sh
-npm run check          # TypeScript typecheck (tsc --noEmit)
-npm run build          # Compile CLI into dist/
+pnpm install           # Install dev dependencies
+pnpm run check         # TypeScript typecheck (tsc --noEmit)
+pnpm run build         # Compile CLI into dist/
 node bin/cli.ts status # Run CLI directly on Node >=22.19
 ```
 
