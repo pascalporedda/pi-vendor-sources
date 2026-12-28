@@ -330,9 +330,7 @@ function withWorkspaceLock<T>(
 		);
 	}
 
-	try {
-		return fn();
-	} finally {
+	const release = (): void => {
 		try {
 			const rawLock = readFileSync(lockPath, 'utf8');
 			const parsed = parseLockPayload(rawLock);
@@ -344,7 +342,17 @@ function withWorkspaceLock<T>(
 				throw error;
 			}
 		}
+	};
+
+	let result: T;
+	try {
+		result = fn();
+	} catch (error) {
+		release();
+		throw error;
 	}
+	release();
+	return result;
 }
 
 async function mapWithConcurrency<T, R>(
@@ -355,13 +363,13 @@ async function mapWithConcurrency<T, R>(
 	if (items.length === 0) {
 		return [];
 	}
-	const results = new Array<R>(items.length);
+	const results: R[] = [];
 	let nextIndex = 0;
 
 	async function runWorker(): Promise<void> {
 		while (nextIndex < items.length) {
 			const currentIndex = nextIndex++;
-			results[currentIndex] = await worker(items[currentIndex], currentIndex);
+			results[currentIndex] = await worker(items[currentIndex]!, currentIndex);
 		}
 	}
 

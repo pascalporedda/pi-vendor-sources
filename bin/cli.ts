@@ -190,14 +190,12 @@ function runClean(args: string[]): void {
 }
 
 async function main(): Promise<void> {
-	const args = process.argv.slice(2);
-	if (args.length === 0) {
+	const [command, ...rest] = process.argv.slice(2);
+	if (command === undefined) {
 		console.error(USAGE);
 		process.exitCode = 1;
 		return;
 	}
-
-	const [command, ...rest] = args;
 
 	if (command === '--help' || command === '-h') {
 		if (rest.length > 0) {

@@ -64,11 +64,10 @@ function validateRepoSegments(rawSegments: string[], repoUrl: string): string[] 
 		);
 	}
 
-	const segments = [...rawSegments];
-	const lastIndex = segments.length - 1;
-	if (segments[lastIndex].endsWith('.git')) {
-		segments[lastIndex] = segments[lastIndex].slice(0, -4);
-	}
+	const lastIndex = rawSegments.length - 1;
+	const segments = rawSegments.map((segment, index) =>
+		index === lastIndex && segment.endsWith('.git') ? segment.slice(0, -4) : segment,
+	);
 
 	for (const segment of segments) {
 		if (
@@ -285,8 +284,8 @@ export function parseGitRepoUrl(repoUrl: string): ParsedGitRepoUrl {
 
 	const scpMatch = SCP_SSH_RE.exec(repoUrl);
 	if (scpMatch) {
-		const host = validateHost(scpMatch[1].toLowerCase(), repoUrl);
-		const repoPath = scpMatch[2];
+		const host = validateHost(scpMatch[1]!.toLowerCase(), repoUrl);
+		const repoPath = scpMatch[2]!;
 		if (repoPath.startsWith('/')) {
 			throw new Error(`SCP-style git repository URL path must not start with "/": ${repoUrl}`);
 		}
@@ -348,7 +347,7 @@ function validateRepoName(name: string): string[] {
 		}
 	}
 
-	const firstLower = segments[0].toLowerCase();
+	const firstLower = segments[0]!.toLowerCase();
 	if (
 		firstLower === SYNC_HASH_FILENAME.toLowerCase() ||
 		firstLower.startsWith(MATERIALIZE_TMP_PREFIX.toLowerCase())
